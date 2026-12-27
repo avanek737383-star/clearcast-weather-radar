@@ -33,30 +33,27 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
-      padding-bottom: calc(var(--safe-bottom) + 30px);
+      padding-bottom: calc(var(--safe-bottom) + 14px);
     }
 
-    /* HEADER */
-    #header {
-      position: sticky; top: 0; z-index: 1000;
-      background: rgba(7, 11, 20, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--card-border);
-      min-height: calc(var(--safe-top) + 72px);
-      padding: calc(var(--safe-top) + 10px) 14px 10px;
-      display: flex; align-items: center; justify-content: flex-start;
-      gap: 10px;
-    }
-
-    .brand-title { display: flex; align-items: center; min-height: 52px; }
-    .brand-title h1 { display: flex; align-items: center; min-height: 52px; font-size: 1.15rem; font-weight: 800; color: #fff; letter-spacing: -0.5px; line-height: 1; }
-
-
-    /* MAIN CONTAINER */
+    /* MAIN CONTAINER: fills the window edge-to-edge at any size.
+       No in-app service-name header -- the shell window title names it;
+       location/condition status lives in the hero card. */
     #main-content {
-      padding: 12px 14px; display: flex; flex-direction: column; gap: 14px; max-width: 680px; margin: 0 auto; width: 100%;
+      padding: calc(var(--safe-top) + 12px) 14px 4px;
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      gap: 14px; width: 100%; flex: 1; align-content: start;
+    }
+    .hero-card { grid-area: hero; }
+    .radar-card { grid-area: radar; }
+    .hourly-card { grid-area: hourly; }
+    .outlook-card { grid-area: outlook; }
+    #main-content {
+      grid-template-areas: "hero" "radar" "hourly" "outlook";
     }
 
     /* CARDS */
@@ -98,8 +95,12 @@
     .metric-val { font-size: 0.95rem; font-weight: 800; color: #fff; font-family: monospace; margin-top: 2px; }
 
     /* 3-HOUR RADAR CARD */
-    .radar-wrapper { position: relative; border-radius: 14px; overflow: hidden; height: 260px; border: 1px solid var(--card-border); }
-    #radar-map { width: 100%; height: 100%; background: #070b14; }
+    .radar-wrapper {
+      position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--card-border);
+      height: clamp(260px, 44dvh, 460px); flex: 1 1 auto; min-height: 260px;
+    }
+    #radar-map { position: absolute; inset: 0; width: 100%; height: 100%; background: #070b14; }
+    #radar-map.leaflet-container { width: 100% !important; height: 100% !important; }
 
     .radar-controls {
       display: flex; flex-direction: column; gap: 8px; background: rgba(0, 0, 0, 0.35);
@@ -178,7 +179,7 @@
     #stacked-hourly-modal {
       position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2500;
       background: var(--bg); display: none; flex-direction: column; overflow-y: auto;
-      padding: calc(var(--safe-top) + 12px) 14px calc(var(--safe-bottom) + 30px);
+      padding: calc(var(--safe-top) + 12px) clamp(14px, 3vw, 40px) calc(var(--safe-bottom) + 30px);
     }
     .modal-header {
       display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; position: sticky; top: 0;
@@ -224,7 +225,38 @@
     .day-hilo { font-size: 0.82rem; font-weight: 800; text-align: right; color: #fff; font-family: ui-monospace, monospace; white-space: nowrap; }
 
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-  
+
+    /* DESKTOP / LARGE SCREENS: two-column dashboard grid, no dead margins.
+       Radar spans the hero+hourly rows and stretches to fill them. */
+    @media (min-width: 900px) {
+      #main-content {
+        padding: calc(var(--safe-top) + 16px) clamp(16px, 2.5vw, 36px) 8px;
+        grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr);
+        grid-template-areas: "hero radar" "hourly radar" "outlook outlook";
+        align-items: stretch;
+      }
+      .radar-card { min-height: 0; }
+      .hero-card { justify-content: space-between; }
+      .hourly-card .timeline-strip { flex: 1; align-items: stretch; }
+      .timeline-card { justify-content: center; }
+      .radar-wrapper { height: auto; min-height: 420px; }
+      .hero-temp-val { font-size: clamp(3.5rem, 6vw, 5rem); }
+      .timeline-card { flex: 1 0 82px; }
+      #stacked-hourly-content {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 18px; align-items: start;
+      }
+      .day-header-pill { grid-column: 1 / -1; }
+    }
+    @media (min-width: 1100px) {
+      .daily-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    }
+    @media (min-width: 1500px) {
+      #main-content { grid-template-columns: minmax(360px, 4fr) minmax(0, 8fr); }
+      .daily-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      #stacked-hourly-content { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
     /* Auto light theme (Dec 7, 2026): follows system appearance */
     @media (prefers-color-scheme: light) {
       :root {
@@ -236,8 +268,7 @@
         --text: #0f172a;
         --text-muted: #475569;
       }
-      #header { background: rgba(255, 255, 255, 0.92); }
-      .brand-title h1, .section-title, .hero-loc-name, .hero-temp-val, .metric-val,
+      .section-title, .hero-loc-name, .hero-temp-val, .metric-val,
       .modal-title, .tl-temp, .sh-time, .sh-desc, .sh-temp, .day-name, .day-hilo,
       .stacked-cta-banner { color: #0f172a; }
       .hero-card {
@@ -267,14 +298,7 @@
 </head>
 <body>
 
-  <!-- HEADER -->
-  <header id="header">
-    <div class="brand-title">
-      <h1>⛅ ClearCast</h1>
-    </div>
-  </header>
-
-  <!-- MAIN CONTENT -->
+  <!-- MAIN CONTENT (no in-app header: the shell window title names the service) -->
   <main id="main-content">
 
     <!-- HERO CARD -->
@@ -307,7 +331,7 @@
     </div>
 
     <!-- 3-HOUR DOPPLER RADAR -->
-    <div class="section-card">
+    <div class="section-card radar-card">
       <div class="section-header">
         <span class="section-title">📡 Doppler Radar & Wind Stream</span>
         <div style="display:flex;align-items:center;gap:6px;">
@@ -339,7 +363,7 @@
     </div>
 
     <!-- HOURLY FORECAST -->
-    <div class="section-card">
+    <div class="section-card hourly-card">
       <div class="section-header">
         <span class="section-title">⏱️ Hourly Forecast</span>
         <div class="toggle-pill-group">
@@ -361,7 +385,7 @@
     </div>
 
     <!-- EXTENDED OUTLOOK -->
-    <div class="section-card">
+    <div class="section-card outlook-card">
       <div class="section-header">
         <span class="section-title">📅 Extended Outlook</span>
         <div class="toggle-pill-group">
@@ -877,6 +901,9 @@
           radarTileLayers[f.id] = l;
         });
 
+        refreshRadarSize();
+        setTimeout(refreshRadarSize, 350);
+
         // Default to Live Now frame (offset 0)
         const liveIndex = radarFrames.findIndex(f => f.type === 'live');
         currentFrameIndex = liveIndex !== -1 ? liveIndex : 5;
@@ -918,6 +945,23 @@
         document.getElementById('radar-slider').value = index;
       }
     }
+
+    // RESIZE: keep the Leaflet map glued to its container at any window size.
+    let radarResizeRaf = null;
+    function refreshRadarSize() {
+      if (!radarMap || radarResizeRaf !== null) return;
+      radarResizeRaf = requestAnimationFrame(() => {
+        radarResizeRaf = null;
+        if (radarMap) radarMap.invalidateSize({ pan: false });
+      });
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      const radarWrapperEl = document.querySelector('.radar-wrapper');
+      if (radarWrapperEl) new ResizeObserver(refreshRadarSize).observe(radarWrapperEl);
+    }
+    window.addEventListener('resize', refreshRadarSize);
+    window.addEventListener('orientationchange', refreshRadarSize);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', refreshRadarSize);
 
     // Radar Controls
     document.getElementById('btn-radar-play').addEventListener('click', () => {
